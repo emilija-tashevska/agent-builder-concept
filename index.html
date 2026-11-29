@@ -487,7 +487,7 @@ td { padding: 4px 8px 4px 0; border-bottom: 1px solid var(--line); white-space: 
   function renderData() {
     var panel = $('#data-panel');
     panel.hidden = !S.showData;
-    $('#data-toggle').textContent = S.showData ? 'Hide the made-up data' : 'View the made-up data';
+    $('#data-toggle').textContent = S.showData ? 'Hide the illustrative data' : 'View the illustrative data';
     if (!S.showData) return;
     function show(p) { return p ? esc(p.pallet) : 'empty'; }
     var first = D.moves.slice(0, 2).reduce(function (l, m) { return l.concat([m.wms, m.found]); }, []);
