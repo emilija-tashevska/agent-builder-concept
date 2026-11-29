@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Builder Concept</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans:wght@500;600&display=swap">
+<style>
+/* Layout: one-screen app. Navy top bar, then two columns: the chat with Adapt on the left, the site map and the agents on the right. Stacks to one column on phones. */
+:root {
+  --bg: #E9F0FA;
+  --surface: #FFFFFF;
+  --surface-2: #F3F6FC;
+  --ink: #0B1A48;
+  --muted: #55618A;
+  --line: #CFD9EE;
+  --accent: #5631EA;
+  --accent-ink: #FFFFFF;
+  --accent-soft: #ECE8FD;
+  --lime: #CBFE34;
+  --lime-ink: #0B1A48;
+  --navy: #0B1A48;
+  --navy-ink: #F2F5FF;
+  --navy-muted: #AEB9E1;
+  --navy-line: #263A80;
+  --good: #0F7A45;
+  --good-bg: #DDF6E8;
+  --bad: #BE2B2B;
+  --bad-bg: #FBE3E3;
+  --warn: #8F5600;
+  --warn-bg: #FCEFD3;
+  --cell: #B4C2E4;
+  --cell-empty: #DFE7F6;
+  --cell-mis: #E0A21A;
+  --cell-flag: #D84A4A;
+  --cell-ok: #1FA35C;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-data: 'IBM Plex Sans', 'Inter', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #060E2E; --surface: #0E1B4D; --surface-2: #132257; --ink: #F2F5FF; --muted: #A3AFD8; --line: #263A80;
+    --accent: #A99BFF; --accent-ink: #0B1A48; --accent-soft: #241F66;
+    --lime: #CBFE34; --lime-ink: #0B1A48; --navy: #0A1640; --navy-ink: #F2F5FF; --navy-muted: #AEB9E1; --navy-line: #263A80;
+    --good: #5BE39A; --good-bg: #0F3A2A; --bad: #FF9A9A; --bad-bg: #4A1620; --warn: #FFC55C; --warn-bg: #44320C;
+    --cell: #34488F; --cell-empty: #17255E; --cell-mis: #E0A21A; --cell-flag: #FF6B6B; --cell-ok: #3DDC84;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #060E2E; --surface: #0E1B4D; --surface-2: #132257; --ink: #F2F5FF; --muted: #A3AFD8; --line: #263A80;
+  --accent: #A99BFF; --accent-ink: #0B1A48; --accent-soft: #241F66;
+  --lime: #CBFE34; --lime-ink: #0B1A48; --navy: #0A1640; --navy-ink: #F2F5FF; --navy-muted: #AEB9E1; --navy-line: #263A80;
+  --good: #5BE39A; --good-bg: #0F3A2A; --bad: #FF9A9A; --bad-bg: #4A1620; --warn: #FFC55C; --warn-bg: #44320C;
+  --cell: #34488F; --cell-empty: #17255E; --cell-mis: #E0A21A; --cell-flag: #FF6B6B; --cell-ok: #3DDC84;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.45; }
+* { box-sizing: border-box; }
+h1, h2, h3, p { margin: 0; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.app { height: 100%; display: flex; flex-direction: column; min-height: 0; }
+
+/* Top bar */
+.top { background: var(--navy); color: var(--navy-ink); display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap;
+  padding-block: 10px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.brand { display: flex; align-items: center; gap: 12px; }
+.mark { width: 30px; height: 30px; border-radius: 8px; background: var(--lime); display: grid; place-items: center; flex-shrink: 0; }
+.mark svg { width: 18px; height: 18px; }
+.brand-name { font-weight: 600; font-size: 16px; line-height: 1.2; }
+.brand-sub { font-size: 12px; color: var(--navy-muted); line-height: 1.2; }
+.badge { font-family: var(--font-data); font-size: 12px; font-weight: 500; letter-spacing: 0.04em; color: var(--navy-muted);
+  border: 1px solid var(--navy-line); border-radius: 999px; padding: 4px 12px; }
+.top-right { margin-left: auto; display: flex; align-items: center; gap: 16px; }
+.plan-label { font-family: var(--font-data); font-size: 11px; font-weight: 600; letter-spacing: 0.1em; color: var(--navy-muted); }
+.plan-num { font-size: 14px; font-variant-numeric: tabular-nums; }
+.plan-count { font-weight: 700; color: var(--lime); font-size: 18px; }
+.plan-bump { animation: bump 0.7s ease; }
+@keyframes bump { 0% { transform: scale(1); } 35% { transform: scale(1.5); } 100% { transform: scale(1); } }
+.plan-count { display: inline-block; }
+.ghost { background: transparent; border: 1px solid var(--navy-line); color: var(--navy-ink); border-radius: 8px; padding: 6px 12px; font-size: 13px; }
+.ghost:hover { border-color: var(--navy-muted); }
+
+/* Two columns */
+.work { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(300px, 390px) minmax(0, 1fr); gap: 16px;
+  padding-block: 16px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+/* Chat */
+.chat { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.chat-head { padding: 14px 16px 12px; border-bottom: 1px solid var(--line); }
+.chat-head h2 { font-size: 17px; font-weight: 600; }
+.chat-head p { font-size: 13px; color: var(--muted); }
+.msgs { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.msg { max-width: 92%; padding: 10px 14px; border-radius: 14px; font-size: 15px; }
+.msg-bot { align-self: flex-start; background: var(--surface-2); border: 1px solid var(--line); border-top-left-radius: 4px; }
+.msg-user { align-self: flex-end; background: var(--accent); color: var(--accent-ink); border-top-right-radius: 4px; }
+.msg-in { animation: rise 0.25s ease both; }
+@keyframes rise { from { opacity: 0.4; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.build { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
+.build li { display: flex; align-items: center; gap: 8px; }
+.tick { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--accent); animation: spin 0.7s linear infinite; flex-shrink: 0; }
+.done .tick { animation: none; border-color: var(--good); background: var(--good); }
+.done { color: var(--ink); }
+@keyframes spin { to { transform: rotate(360deg); } }
+.build-text { margin-top: 8px; }
+.chips { padding: 10px 16px 0; display: flex; flex-direction: column; gap: 8px; }
+.chips-label { font-family: var(--font-data); font-size: 11px; font-weight: 600; letter-spacing: 0.1em; color: var(--muted); }
+.chip { text-align: left; background: var(--accent-soft); border: 1px solid transparent; border-radius: 12px; padding: 9px 12px; font-size: 13.5px; line-height: 1.35; }
+.chip:hover { border-color: var(--accent); }
+.chip-name { display: block; font-weight: 600; color: var(--accent); font-size: 12.5px; }
+.composer { display: flex; gap: 8px; padding: 12px 16px 16px; }
+.composer input { flex: 1; min-width: 0; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.send { background: var(--ink); color: var(--surface); border: 0; border-radius: 10px; padding: 0 16px; font-weight: 600; }
+.send:disabled { opacity: 0.5; cursor: default; }
+
+/* Stage */
+.stage { min-height: 0; min-width: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+.eyebrow { font-family: var(--font-data); font-size: 11px; font-weight: 600; letter-spacing: 0.12em; color: var(--muted); text-transform: uppercase; }
+.site-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; }
+.site-head h1 { font-size: 22px; font-weight: 600; line-height: 1.2; }
+.stats { display: flex; gap: 8px 22px; flex-wrap: wrap; }
+.stat-num { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.stat-label { font-size: 12px; color: var(--muted); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; }
+.map-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.link { background: none; border: 0; padding: 0; color: var(--accent); font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.map { display: flex; gap: clamp(2px, 0.6vw, 8px); }
+.aisle { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.aisle-label { font-family: var(--font-data); font-size: 10px; font-weight: 600; color: var(--muted); text-align: center; line-height: 1; }
+.aisle-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; }
+.cell { aspect-ratio: 5 / 3; border-radius: 1.5px; background: var(--cell); }
+.cell.empty { background: var(--cell-empty); }
+.cell.mis { background: var(--cell-mis); }
+.cell.flag { background: var(--cell-flag); }
+.cell.hot, .cell.open, .cell.ok { position: relative; z-index: 1; transform: scale(2.1); outline: 2px solid var(--ink); outline-offset: 0; border-radius: 2px; }
+.cell.hot { animation: pulse 1.1s ease-in-out infinite; }
+.cell.ok { background: var(--cell-ok); }
+.cell.open { background: var(--cell-flag); }
+.cell.wmsloc { background: var(--cell-mis); }
+.cell.found { background: var(--accent); }
+.cell.ok.wmsloc, .cell.ok.found { background: var(--cell-ok); }
+@keyframes pulse { 0%, 100% { transform: scale(2.1); } 50% { transform: scale(2.9); } }
+.legend { display: flex; gap: 6px 18px; flex-wrap: wrap; margin-top: 10px; font-size: 12px; color: var(--muted); }
+.key { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { width: 12px; height: 8px; border-radius: 2px; display: inline-block; }
+.sw-cell { background: var(--cell); } .sw-empty { background: var(--cell-empty); border: 1px solid var(--line); } .sw-mis { background: var(--cell-mis); }
+.sw-flag { background: var(--cell-flag); } .sw-ok { background: var(--cell-ok); } .sw-found { background: var(--accent); }
+
+/* Data panel */
+.data-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.data-block { min-width: 0; }
+.data-title { font-weight: 600; font-size: 14px; }
+.data-note { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+.scroll-x { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+th { text-align: left; font-family: var(--font-data); font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; padding: 4px 8px 4px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 4px 8px 4px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.td-bad { color: var(--bad); font-weight: 600; }
+
+/* Agents, activity, Task Manager */
+.agents-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 14px; }
+.agent-card { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.agent-in { animation: rise 0.35s ease both; }
+.agent-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px 12px; flex-wrap: wrap; }
+.agent-name { font-size: 17px; font-weight: 600; line-height: 1.2; }
+.agent-does { font-size: 14px; }
+.agent-facts { font-size: 12.5px; color: var(--muted); display: flex; flex-direction: column; gap: 2px; }
+.fact-key { color: var(--ink); font-weight: 600; }
+.code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 11.5px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
+.empty-state { border: 1.5px dashed var(--line); border-radius: 16px; padding: 16px; color: var(--muted); text-align: center; }
+.empty-title { font-weight: 600; color: var(--ink); font-size: 15px; }
+.lower { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 14px; align-items: start; }
+.panel { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; }
+.panel-title { font-weight: 600; font-size: 15px; }
+.panel-note { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.log, .tasks { display: flex; flex-direction: column; gap: 6px; max-height: clamp(200px, calc(100vh - 640px), 440px); overflow-y: auto; padding-right: 2px; }
+.empty-line { font-size: 13.5px; color: var(--muted); }
+.log-line { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 8px; }
+.line-in { animation: rise 0.3s ease both; }
+.log-time { font-family: var(--font-data); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; padding-top: 2px; }
+.tag { font-family: var(--font-data); font-size: 11px; font-weight: 600; border-radius: 4px; padding: 1px 6px; margin-right: 6px; }
+.tag-safety { background: var(--accent-soft); color: var(--accent); }
+.tag-pick { background: var(--lime); color: var(--lime-ink); }
+.src { font-family: var(--font-data); font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+.log-text { font-size: 13.5px; line-height: 1.4; }
+.log-subs { margin: 4px 0 0; padding-left: 16px; font-size: 12.5px; color: var(--muted); }
+.log-day { font-family: var(--font-data); font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); border-top: 1px solid var(--line); padding-top: 8px; margin-top: 2px; }
+.log-gap { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
+.gap-bar { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.gap-fill { height: 100%; width: 100%; background: var(--accent); animation: fill 4s linear both; }
+@keyframes fill { from { width: 0; } to { width: 100%; } }
+.task { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 4px 8px; min-width: 0; }
+.task-who { font-size: 13px; white-space: nowrap; }
+.row-in { animation: rise 0.3s ease both; }
+.thumb { width: 40px; height: 30px; flex-shrink: 0; }
+.t-bg { fill: var(--surface-2); } .t-steel { fill: var(--muted); } .t-box { fill: var(--cell); }
+.t-mark { fill: var(--cell-flag); } .t-ring { fill: none; stroke: var(--cell-flag); stroke-width: 3; } .t-ring-p { fill: none; stroke: var(--accent); stroke-width: 3; }
+.row-main { flex: 1; min-width: 0; }
+.row-title { font-weight: 600; font-size: 13.5px; line-height: 1.3; }
+.row-meta { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+.avatar { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); color: var(--surface); font-family: var(--font-data); font-size: 9.5px; font-weight: 600; margin-right: 6px; vertical-align: -4px; }
+.who { color: var(--ink); font-weight: 600; }
+.pill { font-family: var(--font-data); font-size: 12px; font-weight: 600; border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+.pill-info { background: var(--accent-soft); color: var(--accent); }
+.pill-good { background: var(--good-bg); color: var(--good); }
+.pill-bad { background: var(--bad-bg); color: var(--bad); }
+.pill-warn { background: var(--warn-bg); color: var(--warn); }
+.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-right: 6px; animation: blink 1s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: 0.25; } }
+.cta { background: var(--lime); color: var(--lime-ink); border: 0; border-radius: 10px; padding: 9px 16px; font-weight: 700; font-size: 14px; }
+.cta:hover { filter: brightness(0.95); }
+.msg-label { font-family: var(--font-data); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.ask-list { margin: 6px 0 10px; padding-left: 18px; font-size: 13.5px; }
+.ask-note { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+.approved { font-weight: 600; color: var(--good); font-size: 13.5px; }
+
+@media (max-width: 1100px) { .lower { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 860px) {
+  html, body { height: auto; }
+  .app { height: auto; }
+  .work { grid-template-columns: minmax(0, 1fr); }
+  .msgs { max-height: 46vh; }
+  .stage { overflow: visible; }
+  .top-right { margin-left: 0; }
+  .task { flex-wrap: wrap; }
+  .row-main { flex: 1 1 190px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .msg-in, .agent-in, .row-in, .line-in, .plan-bump, .cell.hot, .dot, .gap-fill, .tick { animation: none; }
+}
+</style>
+
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"><svg viewBox="0 0 18 18"><rect x="2" y="2" width="6" height="6" rx="1.5" fill="#0B1A48"/><rect x="10" y="2" width="6" height="6" rx="1.5" fill="#0B1A48" opacity="0.45"/><rect x="2" y="10" width="6" height="6" rx="1.5" fill="#0B1A48" opacity="0.45"/><rect x="10" y="10" width="6" height="6" rx="1.5" fill="#0B1A48"/></svg></span>
+      <div>
+        <p class="brand-name">Agent Builder</p>
+        <p class="brand-sub">A concept for DexoryView</p>
+      </div>
+    </div>
+    <p class="badge">Concept prototype · made-up data · not a Dexory product</p>
+    <div class="top-right">
+      <div>
+        <p class="plan-label">MONTHLY ALLOWANCE · TASKS CONFIRMED BY A SCAN</p>
+        <p class="plan-num"><span id="plan-count" class="plan-count">0</span> of 200 this month</p>
+      </div>
+      <button id="pause" class="ghost" type="button">Pause</button>
+      <button id="reset" class="ghost" type="button">Reset</button>
+    </div>
+  </header>
+
+  <main class="work">
+    <section class="chat" aria-label="Chat with Adapt">
+      <div class="chat-head">
+        <h2>Adapt</h2>
+        <p>Type a job in one sentence. Dexory builds an agent that does it after every scan.</p>
+      </div>
+      <div id="msgs" class="msgs" aria-live="polite"></div>
+      <div id="chips" class="chips"></div>
+      <form id="composer" class="composer" autocomplete="off">
+        <input id="ask" type="text" aria-label="Describe the job" placeholder="Describe the job">
+        <button id="send" class="send" type="submit">Send</button>
+      </form>
+    </section>
+
+    <section class="stage" id="stage" aria-label="Site, agents and tasks">
+      <div class="site-head">
+        <div>
+          <p class="eyebrow">Site · made-up</p>
+          <h1>Site 14, ambient storage</h1>
+        </div>
+        <div id="stats" class="stats"></div>
+      </div>
+
+      <div class="card">
+        <div class="map-top">
+          <p class="eyebrow" id="scan-label">Monday’s scan · 05:40</p>
+          <button id="data-toggle" class="link" type="button">View the made-up data</button>
+        </div>
+        <div id="map" class="map" role="img" aria-label="Map of 2,000 pallet positions in 20 aisles"></div>
+        <div class="legend">
+          <span class="key"><span class="swatch sw-cell"></span>Pallet position</span>
+          <span class="key"><span class="swatch sw-empty"></span>Empty</span>
+          <span class="key"><span class="swatch sw-mis"></span>WMS record differs from the scan</span>
+          <span class="key"><span class="swatch sw-flag"></span>Safety flag</span>
+          <span class="key"><span class="swatch sw-found"></span>Where the scan found the pallet</span>
+          <span class="key"><span class="swatch sw-ok"></span>Confirmed by the next scan</span>
+        </div>
+      </div>
+
+      <div id="data-panel" class="card" hidden></div>
+      <div id="agents" class="agents-row"></div>
+
+      <div class="lower">
+        <div class="card panel">
+          <div class="panel-head"><p class="panel-title">Agent activity</p><p class="panel-note">Each step the agents take</p></div>
+          <div id="log" class="log"></div>
+        </div>
+        <div class="card panel">
+          <div class="panel-head"><p class="panel-title">Task Manager</p><p class="panel-note" id="task-count"></p></div>
+          <div id="tasks" class="tasks"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  var $ = function (s) { return document.querySelector(s); };
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, reduce ? 0 : ms); }); }
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  var AISLES = 'ABCDEFGHIJKLMNOPQRST'.split('');
+  var CLIENTS = ['Client North', 'Client Harbour', 'Client Vale'];
+  function owner(loc) {
+    var i = AISLES.indexOf(loc.charAt(0));
+    if (i < 5) return 'Amara, lead for aisles A to E';
+    if (i < 10) return 'Tomasz, lead for aisles F to J';
+    if (i < 15) return 'Priya, lead for aisles K to O';
+    return 'Leon, lead for aisles P to T';
+  }
+
+  /* ---------- Made-up data: one site, 20 aisles, 2,000 pallet positions ---------- */
+  function buildData() {
+    var r = rng(20261130);
+    var pos = {}, ids = [];
+    function pallet() { return { pallet: 'P' + (100000 + Math.floor(r() * 900000)), sku: 'SKU ' + (20000 + Math.floor(r() * 600)), client: CLIENTS[Math.floor(r() * 3)] }; }
+    AISLES.forEach(function (a) {
+      for (var b = 1; b <= 25; b++) for (var l = 1; l <= 4; l++) {
+        var id = a + '-' + pad(b) + '-' + pad(l);
+        var p = r() < 0.88 ? pallet() : null;
+        pos[id] = { id: id, floor: p, wms: p, mismatch: false, flag: null };
+        ids.push(id);
+      }
+    });
+    // Three pallets that order 4471 needs, stored somewhere else than the WMS says. Same case as the worked example in the deck.
+    var moves = [
+      { order: 4471, wms: 'A-14-03', found: 'C-07-02', seen: '05:31' },
+      { order: 4471, wms: 'A-14-02', found: 'C-07-03', seen: '05:31' },
+      { order: 4471, wms: 'A-14-04', found: 'C-07-04', seen: '05:32' }
+    ];
+    var reserved = {};
+    moves.forEach(function (m, i) {
+      var p = { pallet: 'P' + (471203 + i * 1117), sku: 'SKU 20417', client: CLIENTS[0] };
+      m.pallet = p.pallet; m.sku = p.sku; m.client = p.client;
+      pos[m.wms].floor = null; pos[m.wms].wms = p; pos[m.wms].mismatch = true;
+      pos[m.found].floor = p; pos[m.found].wms = null; pos[m.found].mismatch = true;
+      reserved[m.wms] = reserved[m.found] = true;
+    });
+    // Six high-severity safety flags from Inspect.
+    var high = [
+      { loc: 'B-04-03', type: 'Flue space breach', kind: 'flue', sev: 'High', seen: '05:12' },
+      { loc: 'G-21-01', type: 'Rack damage, upright', kind: 'rack', sev: 'High', seen: '05:17' },
+      { loc: 'H-12-04', type: 'Flue space breach', kind: 'flue', sev: 'High', seen: '05:19' },
+      { loc: 'L-19-02', type: 'Flue space breach', kind: 'flue', sev: 'High', seen: '05:24', stays: true },
+      { loc: 'N-03-01', type: 'Rack damage, beam', kind: 'rack', sev: 'High', seen: '05:27' },
+      { loc: 'Q-08-04', type: 'Flue space breach', kind: 'flue', sev: 'High', seen: '05:33' }
+    ];
+    high.forEach(function (f) {
+      var q = pos[f.loc];
+      if (!q.floor) { q.floor = q.wms = pallet(); }
+      q.flag = f; reserved[f.loc] = true;
+    });
+    // 34 more WMS records that differ from the scan, so 40 in total (2%).
+    var n = 0;
+    while (n < 34) {
+      var q = pos[ids[Math.floor(r() * ids.length)]];
+      if (reserved[q.id] || q.mismatch) continue;
+      if (q.floor) { q.wms = r() < 0.5 ? null : pallet(); } else { q.wms = pallet(); }
+      q.mismatch = true; n++;
+    }
+    // Nine lower-severity safety flags.
+    var lowTypes = [['Pallet damage', 'Medium'], ['Pallet damage', 'Medium'], ['Pallet damage', 'Medium'], ['Pallet damage', 'Low'], ['Pallet damage', 'Low'], ['Weight in the wrong zone', 'Medium'], ['Weight in the wrong zone', 'Medium'], ['Flue space breach', 'Low'], ['Flue space breach', 'Low']];
+    var flags = high.slice();
+    n = 0;
+    while (n < 9) {
+      var q2 = pos[ids[Math.floor(r() * ids.length)]];
+      if (reserved[q2.id] || q2.mismatch || q2.flag || !q2.floor) continue;
+      q2.flag = { loc: q2.id, type: lowTypes[n][0], sev: lowTypes[n][1], seen: '05:' + pad(8 + n * 3) };
+      flags.push(q2.flag); n++;
+    }
+    // Thirty orders to release today.
+    var used = {}, orders = [], checked = 0;
+    for (var o = 4461; o <= 4490; o++) {
+      var count = 5 + Math.floor(r() * 5), lines = [];
+      var mvs = moves.filter(function (m) { return m.order === o; }), mv = mvs[0];
+      mvs.forEach(function (m) { lines.push(m.wms); });
+      while (lines.length < count) {
+        var q3 = pos[ids[Math.floor(r() * ids.length)]];
+        if (reserved[q3.id] || q3.mismatch || !q3.floor || used[q3.id]) continue;
+        used[q3.id] = true; lines.push(q3.id);
+      }
+      checked += lines.length;
+      orders.push({ id: o, client: mv ? mv.client : CLIENTS[Math.floor(r() * 3)], pallets: lines.length, release: '06:30', short: !!mv });
+    }
+    return { pos: pos, ids: ids, moves: moves, high: high, flags: flags, orders: orders, checked: checked };
+  }
+
+  var DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+  var LEADS = [
+    { name: 'Amara', role: 'lead for aisles A to E', ini: 'AM' },
+    { name: 'Tomasz', role: 'lead for aisles F to J', ini: 'TO' },
+    { name: 'Priya', role: 'lead for aisles K to O', ini: 'PR' },
+    { name: 'Leon', role: 'lead for aisles P to T', ini: 'LE' }
+  ];
+  var MANAGER = { name: 'Site manager', role: 'takes overdue safety tasks', ini: 'SM' };
+  var PLANNER = { name: 'Planner', role: 'plans the day’s picking', ini: 'OP' };
+  function lead(loc) { return LEADS[Math.min(3, Math.floor(AISLES.indexOf(loc.charAt(0)) / 5))]; }
+
+  var AG = {
+    safety: {
+      name: 'Safety follow-up', tool: 'safety-follow-up',
+      prompt: 'Every morning, assign each serious safety problem to the aisle owner and check that it gets fixed.',
+      does: 'Assigns each serious safety problem to the aisle owner, then checks the next scan to see if it was fixed.',
+      uses: 'Inspect and Task Manager', may: 'Creates and closes tasks. Moves no goods.',
+      build: ['Reading what Inspect reports', 'Connecting Task Manager', 'Setting what the agent may do'],
+      built: 'Done. Safety follow-up now runs after every scan, without you asking. {day}’s scan is in, so it has started.'
+    },
+    pick: {
+      name: 'Check before picking', tool: 'check-before-picking',
+      prompt: 'Before orders are released each day, make sure every pallet is where the WMS says, and fix the record if it is not.',
+      does: 'Checks that every pallet on the day’s orders is where the WMS says, and corrects the WMS record if it is not.',
+      uses: 'The WMS, the latest scan and Task Manager', may: 'Corrects WMS records after a person approves.',
+      build: ['Reading orders and stock from the WMS', 'Connecting the latest scan', 'Setting what the agent may do'],
+      built: 'Done. Check before picking now runs after every scan, before orders are released at 06:30. {day}’s scan is in, so it has started.'
+    }
+  };
+
+  var D, S, RUN = 0, paused = false;
+  function Cancel() {}
+  function fresh() {
+    D = buildData();
+    S = { day: 0, plan: 0, cell: {}, log: [], tasks: [], order: [], busy: false, awaiting: false, showData: false, freshLog: false, freshAgent: null,
+      ag: { safety: { stage: 'off' }, pick: { stage: 'off' } } };
+  }
+  // Waits, honours Pause, and stops the flow if Reset was pressed.
+  async function step(ms, t) {
+    var left = reduce ? Math.min(ms, 80) : ms;
+    while (left > 0 || paused) {
+      await new Promise(function (r) { setTimeout(r, 40); });
+      if (t !== RUN) throw new Cancel();
+      if (!paused) left -= 40;
+    }
+    if (t !== RUN) throw new Cancel();
+  }
+
+  /* ---------- Map and stats ---------- */
+  function cellClass(id) {
+    var p = D.pos[id], c = 'cell';
+    if (!p.floor && !p.wms) c += ' empty';
+    if (p.mismatch) c += ' mis';
+    if (p.flag) c += ' flag';
+    if (S.cell[id]) c += ' ' + S.cell[id];
+    return c;
+  }
+  function renderMap() {
+    var html = '';
+    AISLES.forEach(function (a) {
+      html += '<div class="aisle"><span class="aisle-label">' + a + '</span><div class="aisle-grid">';
+      for (var b = 1; b <= 25; b++) for (var l = 1; l <= 4; l++) {
+        var id = a + '-' + pad(b) + '-' + pad(l);
+        html += '<div class="' + cellClass(id) + '" title="' + id + '"></div>';
+      }
+      html += '</div></div>';
+    });
+    $('#map').innerHTML = html;
+  }
+  function renderStats() {
+    var pallets = 0, mis = 0, flags = 0;
+    D.ids.forEach(function (id) { var p = D.pos[id]; if (p.floor) pallets++; if (p.mismatch) mis++; if (p.flag) flags++; });
+    var items = [[D.ids.length.toLocaleString('en-GB'), 'pallet positions'], [pallets.toLocaleString('en-GB'), 'pallets seen by the scan'], [mis, 'WMS records that differ'], [flags, 'open safety flags'], [D.orders.length, 'orders to release today']];
+    $('#stats').innerHTML = items.map(function (i) { return '<div><p class="stat-num">' + i[0] + '</p><p class="stat-label">' + i[1] + '</p></div>'; }).join('');
+    $('#scan-label').textContent = DAYS[S.day] + '’s scan · 05:40';
+  }
+
+  /* ---------- Made-up data panel ---------- */
+  function renderData() {
+    var panel = $('#data-panel');
+    panel.hidden = !S.showData;
+    $('#data-toggle').textContent = S.showData ? 'Hide the made-up data' : 'View the made-up data';
+    if (!S.showData) return;
+    function show(p) { return p ? esc(p.pallet) : 'empty'; }
+    var first = D.moves.slice(0, 2).reduce(function (l, m) { return l.concat([m.wms, m.found]); }, []);
+    var mism = first.concat(D.ids.filter(function (id) { return D.pos[id].mismatch && first.indexOf(id) < 0; })).slice(0, 8);
+    var okRows = D.ids.filter(function (id) { return !D.pos[id].mismatch && D.pos[id].floor && first.indexOf(id) < 0; }).slice(0, 3);
+    var stock = mism.concat(okRows).map(function (id) {
+      var p = D.pos[id];
+      return '<tr><td class="loc">' + id + '</td><td>' + show(p.wms) + '</td><td>' + show(p.floor) + '</td><td' + (p.mismatch ? ' class="td-bad">Differs' : '>Matches') + '</td></tr>';
+    }).join('');
+    var orders = D.orders.slice(8, 19).map(function (o) {
+      return '<tr><td class="loc">' + o.id + '</td><td>' + esc(o.client) + '</td><td>' + o.pallets + '</td><td>' + o.release + '</td></tr>';
+    }).join('');
+    var flags = D.flags.slice(0, 11).map(function (f) {
+      return '<tr><td class="loc">' + f.loc + '</td><td>' + esc(f.type) + '</td><td' + (f.sev === 'High' ? ' class="td-bad"' : '') + '>' + f.sev + '</td><td>' + f.seen + '</td></tr>';
+    }).join('');
+    var misCount = D.ids.filter(function (id) { return D.pos[id].mismatch; }).length;
+    panel.innerHTML = '<div class="data-grid">' +
+      '<div class="data-block"><p class="data-title">WMS stock by location</p><p class="data-note">11 of ' + D.ids.length.toLocaleString('en-GB') + ' rows. ' + misCount + ' differ from the scan.</p><div class="scroll-x"><table><thead><tr><th>Location</th><th>WMS says</th><th>Scan found</th><th>Status</th></tr></thead><tbody>' + stock + '</tbody></table></div></div>' +
+      '<div class="data-block"><p class="data-title">Orders to release today</p><p class="data-note">11 of ' + D.orders.length + ' rows. ' + D.checked + ' pallets in total.</p><div class="scroll-x"><table><thead><tr><th>Order</th><th>Client</th><th>Pallets</th><th>Release</th></tr></thead><tbody>' + orders + '</tbody></table></div></div>' +
+      '<div class="data-block"><p class="data-title">Safety flags from Inspect</p><p class="data-note">11 of ' + D.flags.length + ' rows. 6 are high severity.</p><div class="scroll-x"><table><thead><tr><th>Location</th><th>Type</th><th>Severity</th><th>Seen</th></tr></thead><tbody>' + flags + '</tbody></table></div></div>' +
+      '</div>';
+  }
+
+  /* ---------- Agents, activity, Task Manager ---------- */
+  function thumb(kind) {
+    var second = kind === 'flue' ? 45 : 54;
+    var mark = kind === 'flue' ? '<rect class="t-mark" x="41" y="13" width="7" height="30" rx="2"/>'
+      : kind === 'rack' ? '<circle class="t-ring" cx="12" cy="50" r="9"/>'
+      : '<rect class="t-ring-p" x="51" y="13" width="32" height="30" rx="3"/>';
+    return '<svg class="thumb" viewBox="0 0 96 72" role="img" aria-label="Scan photo, shown as a drawing"><rect class="t-bg" width="96" height="72" rx="8"/>' +
+      '<rect class="t-steel" x="10" y="8" width="4" height="58"/><rect class="t-steel" x="82" y="8" width="4" height="58"/><rect class="t-steel" x="10" y="40" width="76" height="4"/><rect class="t-steel" x="10" y="62" width="76" height="4"/>' +
+      '<rect class="t-box" x="18" y="16" width="26" height="24" rx="2"/><rect class="t-box" x="' + second + '" y="16" width="26" height="24" rx="2"/><rect class="t-box" x="18" y="46" width="26" height="16" rx="2"/><rect class="t-box" x="54" y="46" width="26" height="16" rx="2"/>' + mark + '</svg>';
+  }
+  function statusPill(st) {
+    if (st === 'working') return '<span class="pill pill-info"><span class="dot"></span>Working</span>';
+    if (st === 'approval') return '<span class="pill pill-warn">Waiting for your approval</span>';
+    if (st === 'waiting') return '<span class="pill pill-info">Waiting for the next scan</span>';
+    return '<span class="pill pill-good">On · runs after every scan</span>';
+  }
+  function renderAgents() {
+    var box = $('#agents');
+    if (!S.order.length) {
+      box.innerHTML = '<div class="empty-state"><p class="empty-title">No agents on this site yet</p><p>Type a job on the left. The agent appears here and starts working.</p></div>';
+      return;
+    }
+    box.innerHTML = S.order.map(function (k) {
+      var a = AG[k];
+      return '<div class="card agent-card' + (S.freshAgent === k ? ' agent-in' : '') + '">' +
+        '<div class="agent-top"><div><p class="eyebrow">Agent · runs inside Dexory</p><p class="agent-name">' + a.name + '</p></div>' + statusPill(S.ag[k].stage) + '</div>' +
+        '<p class="agent-does">' + a.does + '</p>' +
+        '<div class="agent-facts"><p><span class="fact-key">Uses:</span> ' + a.uses + '</p><p><span class="fact-key">May:</span> ' + a.may + '</p>' +
+        '<p><span class="fact-key">From outside, through MCP:</span> <span class="code">run_agent("' + a.tool + '")</span></p></div></div>';
+    }).join('');
+    S.freshAgent = null;
+  }
+  function renderLog() {
+    var box = $('#log');
+    if (!S.log.length) { box.innerHTML = '<p class="empty-line">Nothing yet. Each step an agent takes is listed here as it happens.</p>'; return; }
+    box.innerHTML = S.log.map(function (it, i) {
+      var isNew = i === S.log.length - 1 && S.freshLog;
+      if (it.type === 'day') return '<p class="log-day">' + esc(it.text) + '</p>';
+      if (it.type === 'gap') return '<div class="log-gap"><p>' + esc(it.text) + '</p><div class="gap-bar"><div class="gap-fill"></div></div></div>';
+      var subs = it.subs ? '<ul class="log-subs">' + it.subs.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '';
+      return '<div class="log-line' + (isNew ? ' line-in' : '') + '"><span class="log-time">' + it.time + '</span><div><p><span class="tag tag-' + it.agent + '">' + AG[it.agent].name + '</span>' +
+        (it.src ? '<span class="src">' + esc(it.src) + '</span>' : '') + '</p><p class="log-text">' + esc(it.text) + '</p>' + subs + '</div></div>';
+    }).join('');
+    S.freshLog = false;
+    box.scrollTop = box.scrollHeight;
+  }
+  function renderTasks() {
+    var box = $('#tasks');
+    var open = S.tasks.filter(function (t) { return t.status !== 'done'; }).length;
+    $('#task-count').textContent = S.tasks.length ? open + ' open · ' + (S.tasks.length - open) + ' done · each has a photo and a deadline' : 'Where agents give work to people';
+    if (!S.tasks.length) { box.innerHTML = '<p class="empty-line">No tasks yet. Agents give work to people here, with a photo and a deadline.</p>'; return; }
+    var rank = { overdue: 0, todo: 1, done: 2 };
+    var list = S.tasks.map(function (t, i) { return { t: t, i: i }; }).sort(function (a, b) { return rank[a.t.status] - rank[b.t.status] || (a.t.status === 'done' ? a.i - b.i : a.i - b.i); });
+    box.innerHTML = list.map(function (x) {
+      var t = x.t;
+      var pill = t.status === 'done' ? '<span class="pill pill-good">Done · confirmed by scan</span>' : t.status === 'overdue' ? '<span class="pill pill-bad">Overdue · urgent</span>' : '<span class="pill pill-info">To do</span>';
+      return '<div class="task' + (t.fresh ? ' row-in' : '') + '">' + thumb(t.kind) +
+        '<div class="row-main"><p class="row-title">' + esc(t.title) + '</p></div>' +
+        '<p class="task-who" title="' + esc(t.owner.name + ', ' + t.owner.role + ' · ' + t.due) + '"><span class="avatar">' + t.owner.ini + '</span><span class="who">' + esc(t.owner.name) + '</span></p>' + pill + '</div>';
+    }).join('');
+    S.tasks.forEach(function (t) { t.fresh = false; });
+  }
+  function render() { renderMap(); renderStats(); renderData(); renderAgents(); renderLog(); renderTasks(); renderChips(); }
+
+  function log(time, agent, src, text, subs) {
+    S.log.push({ type: 'line', time: time, agent: agent, src: src, text: text, subs: subs });
+    S.freshLog = true; renderLog();
+  }
+  function setStage(k, st) { S.ag[k].stage = st; renderAgents(); }
+  function bumpPlan(n) {
+    S.plan += n;
+    var el = $('#plan-count');
+    el.textContent = S.plan;
+    el.classList.remove('plan-bump'); void el.offsetWidth; el.classList.add('plan-bump');
+  }
+
+  /* ---------- Chat ---------- */
+  function addMsg(who, text) {
+    var el = document.createElement('div');
+    el.className = 'msg msg-in ' + (who === 'user' ? 'msg-user' : 'msg-bot');
+    if (text) el.textContent = text;
+    $('#msgs').appendChild(el);
+    $('#msgs').scrollTop = $('#msgs').scrollHeight;
+    return el;
+  }
+  function report(k, time, text) {
+    var el = addMsg('bot', '');
+    el.innerHTML = '<p class="msg-label">' + AG[k].name + ' · ' + esc(time) + '</p><p>' + esc(text) + '</p>';
+    $('#msgs').scrollTop = $('#msgs').scrollHeight;
+  }
+  function setBusy(b) { S.busy = b; $('#send').disabled = b; renderChips(); }
+  function renderChips() {
+    var left = ['safety', 'pick'].filter(function (k) { return S.ag[k].stage === 'off'; });
+    $('#chips').innerHTML = left.length && !S.busy && !S.awaiting ? '<p class="chips-label">TRY ONE</p>' + left.map(function (k) {
+      return '<button type="button" class="chip" data-k="' + k + '">' + esc(AG[k].prompt) + '</button>';
+    }).join('') : '';
+  }
+  function match(t) {
+    t = t.toLowerCase();
+    if (/flue|safety|rack|damage|inspect/.test(t)) return 'safety';
+    if (/order|pick|wms|pallet|record|release/.test(t)) return 'pick';
+    return null;
+  }
+  function guard(p) { p.catch(function (e) { if (!(e instanceof Cancel)) throw e; }); }
+
+  function handle(text) {
+    text = text.trim();
+    if (S.busy || !text) return;
+    addMsg('user', text);
+    if (S.awaiting) {
+      if (/approve|yes|ok|go ahead|do it/i.test(text)) { approve(); } else { addMsg('bot', 'I am waiting for your approval of the 3 corrections above.'); }
+      return;
+    }
+    var k = match(text);
+    if (!k) { addMsg('bot', 'This prototype knows two jobs. Choose one of the two suggestions below.'); return; }
+    if (S.ag[k].stage !== 'off') { addMsg('bot', AG[k].name + ' is already on. It runs after every scan.'); return; }
+    guard(buildAndRun(k, RUN));
+  }
+  async function buildAndRun(k, t) {
+    setBusy(true);
+    var m = addMsg('bot', ''), ul = document.createElement('ul');
+    ul.className = 'build'; m.appendChild(ul);
+    for (var i = 0; i < AG[k].build.length; i++) {
+      var li = document.createElement('li');
+      li.innerHTML = '<span class="tick"></span><span>' + esc(AG[k].build[i]) + '</span>';
+      ul.appendChild(li);
+      $('#msgs').scrollTop = $('#msgs').scrollHeight;
+      await step(520, t);
+      li.className = 'done';
+    }
+    var p = document.createElement('p');
+    p.className = 'build-text'; p.textContent = AG[k].built.replace('{day}', DAYS[S.day]); m.appendChild(p);
+    $('#msgs').scrollTop = $('#msgs').scrollHeight;
+    S.order.push(k); S.freshAgent = k; S.ag[k].stage = 'working';
+    renderAgents();
+    await step(900, t);
+    if (k === 'safety') { await runSafety(t); } else { await runPick(t); }
+  }
+  async function typeAndSend(text) {
+    if (S.busy || S.awaiting) return;
+    var input = $('#ask'), t = RUN;
+    input.value = '';
+    if (!reduce) { for (var i = 0; i < text.length; i += 3) { input.value = text.slice(0, i + 3); await new Promise(function (r) { setTimeout(r, 12); }); if (t !== RUN) return; } }
+    input.value = '';
+    handle(text);
+  }
+
+  /* ---------- What the agents do ---------- */
+  async function night(t) {
+    var nextDay = DAYS[S.day + 1];
+    S.log.push({ type: 'gap', text: 'The site works through the day. The next scan is ' + nextDay + ' at 05:40.' });
+    renderLog();
+    await step(4000, t);
+    S.log.pop();
+    S.day++;
+    S.log.push({ type: 'day', text: nextDay + ' · 05:40 · new scan finished' });
+    renderLog(); renderStats();
+    await step(800, t);
+  }
+  async function routine(k, t) {
+    // An agent that is already on runs again after the new scan, without being asked.
+    if (S.ag[k].stage !== 'on') return;
+    await step(1000, t);
+    if (k === 'safety') {
+      var open = S.tasks.filter(function (x) { return x.agent === 'safety' && x.status === 'overdue'; })[0];
+      if (open) {
+        open.status = 'done'; open.due = 'fixed in ' + DAYS[S.day] + '’s scan';
+        S.cell[open.loc] = 'ok'; D.pos[open.loc].flag = null;
+        log('05:41', 'safety', 'Task Manager', open.loc + ' is fixed in ' + DAYS[S.day] + '’s scan. Closed the last task. No new serious problems.');
+        bumpPlan(1); renderMap(); renderStats(); renderTasks();
+      } else {
+        log('05:41', 'safety', 'Inspect', 'Read ' + DAYS[S.day] + '’s scan. No new serious safety problems.');
+      }
+    } else {
+      log('05:42', 'pick', 'WMS', 'Checked ' + DAYS[S.day] + '’s orders. Every pallet is where the WMS says.');
+    }
+  }
+
+  async function runSafety(t) {
+    var d = DAYS[S.day];
+    log('05:41', 'safety', 'Inspect', 'Read 15 safety flags from ' + d + '’s scan.');
+    await step(1100, t);
+    log('05:41', 'safety', '', 'Kept the 6 serious ones: 4 flue space breaches and 2 cases of rack damage. I read “serious” as high severity.');
+    await step(1100, t);
+    log('05:41', 'safety', '', 'Found the lead for each aisle: Amara, Tomasz, Priya and Leon.');
+    await step(1100, t);
+    log('05:42', 'safety', 'Task Manager', 'Created 6 tasks. Each has the photo, the location and a deadline.');
+    for (var i = 0; i < D.high.length; i++) {
+      var f = D.high[i];
+      S.cell[f.loc] = 'hot';
+      S.tasks.push({ agent: 'safety', loc: f.loc, kind: f.kind, owner: lead(f.loc), status: 'todo', fresh: true, due: 'due before the next scan',
+        title: f.kind === 'flue' ? 'Restore flue space, ' + f.loc : f.type.indexOf('beam') > 0 ? 'Repair beam, ' + f.loc : 'Repair upright, ' + f.loc });
+      renderMap(); renderTasks();
+      await step(220, t);
+    }
+    await step(700, t);
+    log('05:42', 'safety', '', 'Waiting for the next scan to check each fix.');
+    setStage('safety', 'waiting');
+    report('safety', d + ' 05:42', 'I gave 6 serious safety problems to the 4 aisle leads. Each task has the photo and is due before the next scan. I will check the next scan and tell you what was not fixed.');
+    await step(1800, t);
+    await night(t);
+    var d2 = DAYS[S.day];
+    setStage('safety', 'working');
+    log('05:41', 'safety', 'Inspect', 'Checked the 6 locations in ' + d2 + '’s scan.');
+    await step(1100, t);
+    S.tasks.forEach(function (x) {
+      if (x.agent !== 'safety') return;
+      var f = D.pos[x.loc].flag;
+      if (f && f.stays) return;
+      x.status = 'done'; x.due = 'fixed in ' + d2 + '’s scan'; S.cell[x.loc] = 'ok'; D.pos[x.loc].flag = null;
+    });
+    log('05:41', 'safety', 'Task Manager', 'Closed 5 tasks. The scan shows each problem is fixed.');
+    bumpPlan(5); renderMap(); renderStats(); renderTasks();
+    await step(1300, t);
+    var late = S.tasks.filter(function (x) { return x.agent === 'safety' && x.status === 'todo'; })[0];
+    late.status = 'overdue'; late.owner = MANAGER; late.due = 'still there in ' + d2 + '’s scan'; late.fresh = true;
+    S.cell[late.loc] = 'open';
+    log('05:42', 'safety', 'Task Manager', 'The flue space at ' + late.loc + ' is still blocked. Marked the task urgent and gave it to the site manager.');
+    renderMap(); renderTasks();
+    await step(1100, t);
+    log('05:42', 'safety', '', 'Added the result to the weekly safety report.');
+    setStage('safety', 'on');
+    report('safety', d2 + ' 05:42', '5 of the 6 problems are fixed, and the scan confirms it. The flue space at ' + late.loc + ' is still blocked, so the site manager now has that task. I will check again after every scan.');
+    await routine('pick', t);
+    setBusy(false);
+  }
+
+  async function runPick(t) {
+    var d = DAYS[S.day], n = D.checked;
+    log('05:41', 'pick', 'WMS', 'Read ' + d + '’s ' + D.orders.length + ' orders and the ' + n + ' pallets they need.');
+    await step(1100, t);
+    log('05:41', 'pick', 'Scan', 'Compared where the WMS says each pallet is with where the robot saw it.');
+    await step(1100, t);
+    D.moves.forEach(function (m) { S.cell[m.wms] = 'hot wmsloc'; S.cell[m.found] = 'hot found'; });
+    renderMap();
+    log('05:42', 'pick', '', (n - 3) + ' pallets match. 3 are somewhere else.', D.moves.map(function (m) { return 'Order ' + m.order + ': WMS says ' + m.wms + ', scan found ' + m.found; }));
+    await step(1300, t);
+    log('05:42', 'pick', '', 'Prepared 3 WMS corrections. Your rule says a person approves each one, so I asked.');
+    setStage('pick', 'approval');
+    var el = addMsg('bot', '');
+    el.innerHTML = '<p class="msg-label">Check before picking · needs your approval</p><p>3 pallets for order ' + D.moves[0].order + ' are not where the WMS says, so a picker would not find them. I want to correct these 3 WMS records:</p><ul class="ask-list">' +
+      D.moves.map(function (m) { return '<li>Order ' + m.order + ': from <span class="loc">' + m.wms + '</span> to <span class="loc">' + m.found + '</span></li>'; }).join('') +
+      '</ul><div id="approve-slot"><button type="button" class="cta" data-act="approve">Approve 3 corrections</button></div><p class="ask-note">You can switch this step off once the scans keep confirming my corrections.</p>';
+    $('#msgs').scrollTop = $('#msgs').scrollHeight;
+    S.awaiting = true; setBusy(false);
+  }
+  function approve() {
+    if (!S.awaiting) return;
+    S.awaiting = false;
+    var slot = $('#approve-slot');
+    if (slot) { slot.removeAttribute('id'); slot.innerHTML = '<p class="approved">Approved by you at 05:52</p>'; }
+    guard(runPickAfterApproval(RUN));
+  }
+  async function runPickAfterApproval(t) {
+    setBusy(true);
+    var d = DAYS[S.day];
+    setStage('pick', 'working');
+    await step(700, t);
+    log('05:52', 'pick', 'WMS', 'Wrote the 3 corrections to the WMS.');
+    await step(1100, t);
+    var m0 = D.moves[0];
+    S.tasks.push({ agent: 'pick', loc: m0.found, kind: 'pallet', owner: PLANNER, status: 'todo', fresh: true, due: 'due before release at 06:30', title: 'Update pick route, order ' + m0.order });
+    log('05:52', 'pick', 'Task Manager', 'Created a task for the outbound planner: order ' + m0.order + ' now picks from aisle ' + m0.found.charAt(0) + '.');
+    renderTasks();
+    await step(1100, t);
+    log('05:52', 'pick', '', 'Waiting for the next scan to confirm the 3 records.');
+    setStage('pick', 'waiting');
+    report('pick', d + ' 05:52', 'The 3 WMS records are corrected, and the planner has a task. All ' + D.orders.length + ' orders can be picked in full. The next scan will confirm the records.');
+    await step(1800, t);
+    await night(t);
+    var d2 = DAYS[S.day];
+    setStage('pick', 'working');
+    log('05:41', 'pick', 'Scan', 'Checked the 3 corrected locations in ' + d2 + '’s scan.');
+    await step(1100, t);
+    D.moves.forEach(function (m) { S.cell[m.wms] = 'ok wmsloc'; S.cell[m.found] = 'ok found'; D.pos[m.wms].mismatch = false; D.pos[m.found].mismatch = false; });
+    log('05:41', 'pick', 'WMS', 'All 3 records match the floor.');
+    bumpPlan(3); renderMap(); renderStats();
+    await step(1100, t);
+    S.tasks.forEach(function (x) { if (x.agent === 'pick') { x.status = 'done'; x.due = 'done before release'; } });
+    log('05:42', 'pick', 'Task Manager', 'Closed the planner’s task. All ' + D.orders.length + ' of ' + d + '’s orders were picked in full.');
+    renderTasks();
+    await step(1100, t);
+    log('05:42', 'pick', 'Scan', 'Checked 60 days of scans for the cause. The night shift stored this product in the wrong aisle three times this month. Added it to the weekly report.');
+    setStage('pick', 'on');
+    report('pick', d2 + ' 05:42', 'The scan confirms all 3 corrected records, and ' + d + '’s ' + D.orders.length + ' orders were picked in full. The cause: the night shift stored this product in the wrong aisle three times this month. I will check again before every release.');
+    await routine('safety', t);
+    setBusy(false);
+  }
+
+  function start() {
+    RUN++; paused = false;
+    $('#pause').textContent = 'Pause';
+    fresh();
+    $('#msgs').innerHTML = '';
+    $('#plan-count').textContent = '0';
+    $('#ask').value = '';
+    $('#send').disabled = false;
+    addMsg('bot', 'Tell me a job you want done every day. I will build an agent that does it after each scan, without you asking again.');
+    render();
+  }
+
+  $('#composer').addEventListener('submit', function (e) { e.preventDefault(); var v = $('#ask').value; $('#ask').value = ''; handle(v); });
+  $('#chips').addEventListener('click', function (e) { var b = e.target.closest('.chip'); if (b) typeAndSend(AG[b.dataset.k].prompt); });
+  $('#msgs').addEventListener('click', function (e) { if (e.target.closest('[data-act="approve"]')) approve(); });
+  $('#reset').addEventListener('click', start);
+  $('#pause').addEventListener('click', function () { paused = !paused; $('#pause').textContent = paused ? 'Resume' : 'Pause'; });
+  $('#data-toggle').addEventListener('click', function () { S.showData = !S.showData; renderData(); });
+
+  start();
+})();
+</script>
+
+</html>
