@@ -192,7 +192,7 @@ td { padding: 4px 8px 4px 0; border-bottom: 1px solid var(--line); white-space: 
 .log-day { font-family: var(--font-data); font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); border-top: 1px solid var(--line); padding-top: 8px; margin-top: 2px; }
 .log-gap { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
 .gap-bar { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
-.gap-fill { height: 100%; width: 100%; background: var(--accent); animation: fill 4s linear both; }
+.gap-fill { height: 100%; width: 100%; background: var(--accent); animation: fill 6.4s linear both; }
 @keyframes fill { from { width: 0; } to { width: 100%; } }
 .task { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 4px 8px; min-width: 0; }
 .task-who { font-size: 13px; white-space: nowrap; }
@@ -244,7 +244,7 @@ td { padding: 4px 8px 4px 0; border-bottom: 1px solid var(--line); white-space: 
         <p class="brand-sub">A concept for DexoryView</p>
       </div>
     </div>
-    <p class="badge">Concept prototype · made-up data · not a Dexory product</p>
+    <p class="badge">Prototype · illustrative data</p>
     <div class="top-right">
       <div>
         <p class="plan-label">MONTHLY ALLOWANCE · TASKS CONFIRMED BY A SCAN</p>
@@ -272,7 +272,7 @@ td { padding: 4px 8px 4px 0; border-bottom: 1px solid var(--line); white-space: 
     <section class="stage" id="stage" aria-label="Site, agents and tasks">
       <div class="site-head">
         <div>
-          <p class="eyebrow">Site · made-up</p>
+          <p class="eyebrow">Site · illustrative</p>
           <h1>Site 14, ambient storage</h1>
         </div>
         <div id="stats" class="stats"></div>
@@ -281,7 +281,7 @@ td { padding: 4px 8px 4px 0; border-bottom: 1px solid var(--line); white-space: 
       <div class="card">
         <div class="map-top">
           <p class="eyebrow" id="scan-label">Monday’s scan · 05:40</p>
-          <button id="data-toggle" class="link" type="button">View the made-up data</button>
+          <button id="data-toggle" class="link" type="button">View the illustrative data</button>
         </div>
         <div id="map" class="map" role="img" aria-label="Map of 2,000 pallet positions in 20 aisles"></div>
         <div class="legend">
@@ -445,7 +445,7 @@ td { padding: 4px 8px 4px 0; border-bottom: 1px solid var(--line); white-space: 
   }
   // Waits, honours Pause, and stops the flow if Reset was pressed.
   async function step(ms, t) {
-    var left = reduce ? Math.min(ms, 80) : ms;
+    var left = reduce ? Math.min(ms, 80) : Math.round(ms * 1.6); // 1.6 = slower pace for presenting
     while (left > 0 || paused) {
       await new Promise(function (r) { setTimeout(r, 40); });
       if (t !== RUN) throw new Cancel();
